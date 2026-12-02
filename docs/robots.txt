@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zgenmedia.github.io/higgsfield-bulk-downloader/sitemap.xml

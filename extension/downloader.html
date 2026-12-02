@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Higgsfield Bulk Downloader by zGenMedia</title>
+  <link rel="icon" href="icons/icon48.png">
+  <link rel="stylesheet" href="downloader.css">
+</head>
+<body>
+<main class="page">
+
+  <header class="brand">
+    <img src="icons/logo.jpg" alt="zGenMedia" class="brand-logo">
+    <div class="brand-text">
+      <h1>Higgsfield Bulk Downloader</h1>
+      <p>by zGenMedia</p>
+    </div>
+    <nav class="brand-links">
+      <a href="https://zgenmedia.com/" target="_blank" rel="noopener">zgenmedia.com</a>
+      <a href="https://ko-fi.com/zgenmedia/tiers" target="_blank" rel="noopener" class="donate">Donate</a>
+    </nav>
+  </header>
+
+  <!-- Setup -->
+  <section id="setup" class="card">
+    <div class="row">
+      <div class="row-label">
+        <span class="step">1</span>
+        <div>
+          <h2>Higgsfield account</h2>
+          <p id="account-text" class="hint">Checking for a signed-in Higgsfield tab…</p>
+        </div>
+      </div>
+      <div class="row-actions">
+        <span id="account-pill" class="pill">Checking</span>
+        <button id="btn-open-hf" class="btn" hidden>Open Higgsfield</button>
+        <button id="btn-recheck" class="btn" hidden>Check again</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-label">
+        <span class="step">2</span>
+        <div>
+          <h2>Save to</h2>
+          <p id="folder-text" class="hint">Any drive works: C:, D:, an external drive or a network share. Files go in a “Higgsfield” folder inside the one you pick.</p>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button id="btn-folder" class="btn">Choose folder</button>
+      </div>
+    </div>
+
+    <div class="row row-options">
+      <div class="row-label">
+        <span class="step">3</span>
+        <div><h2>What to save</h2></div>
+      </div>
+      <div class="options">
+        <label><input type="checkbox" id="opt-images" checked> Images</label>
+        <label><input type="checkbox" id="opt-videos" checked> Videos and audio</label>
+        <label><input type="checkbox" id="opt-prompts" checked> Prompt for each generated item, as a .txt file with the same name</label>
+        <label><input type="checkbox" id="opt-uploads" checked> Your uploads (the images, videos and audio you gave Higgsfield)</label>
+        <label><input type="checkbox" id="opt-souls" checked> Soul IDs (cover image and a list of each)</label>
+        <label><input type="checkbox" id="opt-favs"> Favourites only (generated work you favourited; leaves out uploads and Soul IDs)</label>
+        <label><input type="checkbox" id="opt-months" checked> Sort into month folders (2026-06, 2026-07 …)</label>
+        <label class="select">Speed
+          <select id="opt-speed">
+            <option value="gentle">Gentle (slow connection or shared PC)</option>
+            <option value="normal" selected>Normal</option>
+            <option value="fast">Fast</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <p id="setup-error" class="notice notice-err" hidden></p>
+    <button id="btn-start" class="btn btn-primary">Start download</button>
+    <p class="hint center">Files already in the folder are skipped, so you can stop at any time and run it again later to pick up only what is new.</p>
+  </section>
+
+  <!-- Progress -->
+  <section id="progress" class="card" hidden>
+    <div class="headline">
+      <h2 id="headline">Starting…</h2>
+      <span id="rate" class="hint"></span>
+    </div>
+
+    <div class="bar" role="progressbar" aria-label="Files" aria-valuemin="0" aria-valuemax="100" id="bar"><div id="bar-fill"></div></div>
+    <p id="bar-text" class="hint"></p>
+
+    <p id="pause-box" class="notice notice-warn" hidden></p>
+    <p id="note" class="hint" hidden></p>
+
+    <dl class="stats">
+      <div><dt>Saved</dt><dd id="st-saved">0</dd></div>
+      <div><dt>Already had</dt><dd id="st-skipped">0</dd></div>
+      <div><dt>Failed</dt><dd id="st-failed">0</dd></div>
+      <div><dt>Downloaded</dt><dd id="st-bytes">0 B</dd></div>
+      <div class="prompt-stat"><dt>Prompts saved</dt><dd id="st-prompts">0</dd></div>
+      <div class="prompt-stat"><dt>No prompt</dt><dd id="st-noprompt">0</dd></div>
+    </dl>
+
+    <p id="summary" class="notice notice-ok" hidden></p>
+
+    <div class="actions">
+      <button id="btn-pause" class="btn">Pause</button>
+      <button id="btn-resume" class="btn btn-primary" hidden>Resume</button>
+      <button id="btn-pause-hf" class="btn" hidden>Open Higgsfield</button>
+      <button id="btn-stop" class="btn">Stop</button>
+      <button id="btn-retry" class="btn btn-primary" hidden>Retry failed</button>
+      <button id="btn-back" class="btn" hidden>Back to options</button>
+    </div>
+    <p id="keep-open" class="hint">Keep this tab and the Higgsfield tab open. You can switch to other tabs and keep working.</p>
+  </section>
+
+  <details class="card log-card" id="log-card">
+    <summary>Activity log</summary>
+    <div id="log" class="log" aria-live="off"></div>
+  </details>
+
+  <footer class="foot"><span id="version"></span></footer>
+</main>
+<script type="module" src="downloader.js"></script>
+</body>
+</html>
