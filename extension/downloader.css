@@ -1,9 +1,9 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg: #0c0c0e; --surface: #17171a; --surface-2: #202024; --line: #2c2c32;
-  --text: #f2f2f4; --muted: #9a9aa3; --accent: #b58cff; --accent-ink: #14101f;
-  --ok: #3ecf73; --warn: #f0b429; --err: #f06a6a;
+  --bg: #0f1113; --surface: #1c1e20; --surface-2: #23262a; --line: #33373c;
+  --text: #f7f7f8; --muted: #898a8b; --accent: #d1fe17; --accent-ink: #131517;
+  --ok: #d1fe17; --warn: #f0b429; --err: #ff5a4e;
   --radius: 12px;
 }
 
@@ -30,7 +30,7 @@ body {
 .brand-links a { color: #333; text-decoration: none; }
 .brand-links a:hover { text-decoration: underline; }
 .brand-links .donate {
-  background: #ff5e5b; color: #fff; font-weight: 600; padding: 7px 16px; border-radius: 999px;
+  background: #131517; color: #d1fe17; font-weight: 700; padding: 7px 16px; border-radius: 999px;
 }
 .brand-links .donate:hover { text-decoration: none; filter: brightness(0.94); }
 
@@ -124,3 +124,26 @@ select {
 .log .err { color: var(--err); }
 
 .foot { text-align: center; font-size: 12px; color: var(--muted); }
+
+/* Notice from zGenMedia: update available, caution, or stop */
+.status {
+  border-radius: var(--radius); padding: 18px 20px; display: grid; gap: 12px;
+  border: 1px solid var(--line); background: var(--surface);
+}
+.status h2 { font-size: 16px; }
+.status p { font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+.status-update { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.status-update h2 { color: var(--accent); }
+.status-caution { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
+.status-caution h2 { color: var(--warn); }
+.status-stop { border-color: color-mix(in srgb, var(--err) 60%, transparent); background: color-mix(in srgb, var(--err) 9%, var(--surface)); }
+.status-stop h2 { color: var(--err); }
+.status-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.status-actions .btn { text-decoration: none; }
+.status-how summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.status-how ol { margin: 8px 0 6px 20px; font-size: 14px; display: grid; gap: 4px; }
+.status-how p { color: var(--muted); font-size: 13px; }
+.status-how code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+.status-override { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.status-override input { width: 16px; height: 16px; accent-color: var(--err); }
+.options select:disabled { opacity: 0.6; }

@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Higgsfield Bulk Downloader by zGenMedia",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Back up your whole Higgsfield library to a folder you choose: generated images and videos, the prompt for each one, your uploads and your Soul IDs.",
   "minimum_chrome_version": "116",
-  "permissions": ["scripting", "tabs", "power"],
+  "permissions": [
+    "scripting",
+    "tabs",
+    "power",
+    "alarms"
+  ],
   "host_permissions": [
     "https://higgsfield.ai/*",
     "https://*.higgsfield.ai/*",
@@ -18,7 +23,10 @@
       "128": "icons/icon128.png"
     }
   },
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

@@ -16,12 +16,17 @@
 import { Channel, PauseError, StopError, sleep } from './util.js';
 import { extFromType, extFromUrl, extractPrompt, kindOf, nameFor, outline } from './naming.js';
 
+// pageDelay: wait between library pages. restEvery/restMs: a break after
+// every so many files. Careful mode is the lightest load on Higgsfield.
 const SPEEDS = {
-  gentle: { start: 3, max: 4, promptLanes: 2 },
-  normal: { start: 8, max: 12, promptLanes: 4 },
-  fast: { start: 16, max: 24, promptLanes: 6 },
+  careful: { start: 2, max: 2, promptLanes: 1, pageDelay: 1500, restEvery: 400, restMs: 120000 },
+  gentle: { start: 3, max: 4, promptLanes: 2, pageDelay: 800 },
+  normal: { start: 8, max: 12, promptLanes: 4, pageDelay: 300 },
+  fast: { start: 16, max: 24, promptLanes: 6, pageDelay: 0 },
 };
 const PROMPT_BATCH = 12;
+const THROTTLE_MSG = 'Higgsfield asked us to slow down, so the run paused as you chose. '
+  + 'Wait a while (an hour is safest), switch Speed to Careful if it is not already, then press Resume.';
 const FILE_TRIES = 4;
 const PROMPT_TRIES = 4;
 const STALL_MS = 60000; // no bytes for this long = stuck transfer
@@ -35,6 +40,10 @@ export class Engine {
     this.opt = options;
     this.log = log;
     this.speed = SPEEDS[options.speed] ?? SPEEDS.normal;
+    this.capReached = false;
+    this.reserved = 0; // lanes holding a place against the per-run limit
+    this.restUntil = 0;
+    hf.stopOnThrottle = !!options.stopOnThrottle;
 
     this.abort = new AbortController();
     this.fileQ = new Channel(Infinity);
@@ -87,6 +96,7 @@ export class Engine {
     this._paused = null;
     this.badRun = 0;
     this.goneRun = 0;
+    this.restUntil = 0;
     Object.assign(this.s, { phase: 'running', pauseReason: '', pauseCode: '', note: '' });
     this.log('Resumed.', 'info');
     release();
@@ -187,6 +197,12 @@ export class Engine {
         });
         s.pagesRead++;
         s.note = '';
+        // A first page full of items with no file address means Higgsfield
+        // changed its library format: stop before doing anything with it.
+        if (s.pagesRead === 1 && page.items.length >= 5 && !page.items.some((i) => i?.raw_url || i?.min_url)) {
+          throw new Error('Higgsfield seems to have changed how its library works, so nothing was downloaded. '
+            + 'Check the zGenMedia website for an updated version of this extension.');
+        }
         for (const item of page.items) {
           if (!item?.id || seen.has(item.id)) continue;
           seen.add(item.id);
@@ -199,6 +215,7 @@ export class Engine {
         }
         if (!page.items.length || page.cursor == null || page.cursor === cursor) break;
         cursor = page.cursor;
+        if (this.speed.pageDelay) await sleep(this.speed.pageDelay, this.abort.signal);
       }
       this.log(`Library read: ${s.listed.toLocaleString()} items on ${s.pagesRead} pages, ${s.found.toLocaleString()} match your options.`, 'ok');
 
@@ -352,10 +369,24 @@ export class Engine {
   async _fileLane() {
     for (;;) {
       await this._gate();
+      while (this.restUntil > Date.now()) {
+        await sleep(Math.min(5000, this.restUntil - Date.now()), this.abort.signal);
+        await this._gate();
+      }
       while (this.active >= this.limit) {
         await new Promise((r) => this.slotWaiters.push(r));
         if (this.abort.signal.aborted) throw new StopError();
       }
+      // A per-run file limit: count files saved plus files being fetched, so
+      // parallel lanes cannot overshoot it.
+      if (this.opt.sessionCap) {
+        while (this.s.saved + this.reserved >= this.opt.sessionCap) {
+          if (this.reserved === 0) { this._hitCap(); throw new StopError(); }
+          await new Promise((r) => this.slotWaiters.push(r));
+          if (this.abort.signal.aborted) throw new StopError();
+        }
+      }
+      this.reserved++;
       this.active++; // claim a slot before waiting on the queue
       let task = null;
       try {
@@ -369,9 +400,17 @@ export class Engine {
       } finally {
         if (task) this.s.active--;
         this.active--;
+        this.reserved--;
         this._wakeSlots();
       }
     }
+  }
+
+  _hitCap() {
+    if (this.capReached) return;
+    this.capReached = true;
+    this.log(`Reached this run's limit of ${this.opt.sessionCap.toLocaleString()} files. Start again later to continue.`, 'ok');
+    this.stop();
   }
 
   async _download(task) {
@@ -398,6 +437,13 @@ export class Engine {
           this.limit++; this.streak = 0; this.s.lanes = this.limit; this._wakeSlots();
         }
         if (this.s.saved % 500 === 0) this.log(`${this.s.saved.toLocaleString()} files saved so far.`, 'ok');
+        if (this.opt.sessionCap && this.s.saved >= this.opt.sessionCap) {
+          this._hitCap();
+        } else if (this.speed.restEvery && this.s.saved % this.speed.restEvery === 0) {
+          this.restUntil = Date.now() + this.speed.restMs;
+          this.s.note = `Careful mode: taking a ${Math.round(this.speed.restMs / 60000)}-minute break after ${this.s.saved.toLocaleString()} files.`;
+          setTimeout(() => { if (this.s.note.startsWith('Careful mode')) this.s.note = ''; }, this.speed.restMs);
+        }
         return;
       }
       reason = r.reason;
@@ -532,6 +578,13 @@ export class Engine {
         continue;
       }
       deadBatches = 0;
+
+      // Higgsfield asked us to slow down and the person chose to stop when that happens.
+      if (this.opt.stopOnThrottle && results.some((r) => r?.status === 429)) {
+        for (const task of batch.reverse()) this.promptQ.unshift(task);
+        this.pause(THROTTLE_MSG, 'throttled');
+        continue;
+      }
 
       let slowDown = false;
       const again = [];

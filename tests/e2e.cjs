@@ -207,6 +207,7 @@ const go = async (page, sel) => { await page.evaluate(() => { document.getElemen
   });
   await ctx.route('https://fnf.higgsfield.ai/**', apiRoute);
   await ctx.route('https://*.cloudfront.net/**', cdnRoute);
+  await ctx.route('https://zgenmedia.github.io/**', (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ latest: '2.2.0', minimum: '2.0.0', level: 'ok' }) }));
   await ctx.route('https://higgsfield.ai/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: flags.hfOut ? HF_HTML.replace("location.hash === '#out' ? null : session", 'null') : HF_HTML }));
 
   let sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 15000 });
@@ -263,6 +264,7 @@ const go = async (page, sel) => { await page.evaluate(() => { document.getElemen
 
   // ── Full run ──
   console.log('\n[3] full run: 437 items, 5 pages, with injected faults');
+  await page.uncheck('#opt-throttle'); // this suite checks the automatic retry path
   const t0 = Date.now();
   await page.click('#btn-start');
   await page.waitForFunction(() => Number(document.getElementById('st-saved').textContent.replace(/\D/g, '')) > 60);

@@ -87,7 +87,8 @@ async function inPage(req) {
     if (req.cursor != null) q.set('cursor', String(req.cursor));
     const r = await call(`/assets?${q}`);
     if (r.status !== 200) return { ok: true, result: r };
-    const items = Array.isArray(r.body?.items) ? r.body.items : [];
+    if (!Array.isArray(r.body?.items)) return { ok: true, result: { status: 'changed' } };
+    const items = r.body.items;
     return {
       ok: true,
       result: {
@@ -166,6 +167,7 @@ export class Higgsfield {
     this.tabId = null;
     this.userId = null;
     this._noToken = 0;
+    this.stopOnThrottle = false;
     this.log = log;
     /** Called with a short status while a request is waiting to retry. */
     this.onWait = () => {};
@@ -283,6 +285,8 @@ export class Higgsfield {
       if (s === 200) return result;
       if (s === 401) throw pauseFor('signed-out');
       if (s === 403) throw pauseFor('blocked');
+      if (s === 429 && this.stopOnThrottle) throw pauseFor('throttled');
+      if (s === 'changed') throw pauseFor('changed');
       const retryable = s === 0 || s === 408 || s === 425 || s === 429 || s >= 500;
       if (!retryable || attempt >= 7) {
         throw new Error(`${what} failed (${s === 0 ? result.error || 'network error' : 'HTTP ' + s}).`);
@@ -359,7 +363,14 @@ function pauseFor(code) {
         'You are signed out of Higgsfield. Sign in again in the Higgsfield tab, then press Resume.');
     case 'blocked':
       return new PauseError('blocked',
-        'Higgsfield is refusing requests right now (HTTP 403). Open the Higgsfield tab, make sure the library loads normally there, wait a minute, then press Resume.');
+        'Higgsfield is refusing requests right now (HTTP 403). Open the Higgsfield tab and make sure your library loads normally there. '
+        + 'If it does, wait at least an hour, switch Speed to Careful, then press Resume. If it keeps happening, check the zGenMedia website for news before running again.');
+    case 'throttled':
+      return new PauseError('throttled',
+        'Higgsfield asked us to slow down, so the run paused as you chose. Wait a while (an hour is safest), switch Speed to Careful if it is not already, then press Resume.');
+    case 'changed':
+      return new PauseError('changed',
+        'Higgsfield seems to have changed how its library works, so the run stopped before doing anything unexpected. Check the zGenMedia website for an updated version of this extension.');
     default:
       return new PauseError('no-tab',
         'No signed-in Higgsfield tab was found. Open higgsfield.ai, sign in, then press Resume.');

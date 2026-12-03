@@ -47,6 +47,7 @@ const num = async (page, id) => Number((await page.textContent('#' + id)).replac
     const i = m ? byId.get(m[1]) : null;
     return i == null ? json(route, 404, {}) : json(route, 200, { id: m[1], params: { prompt: `prompt ${i}` } });
   });
+  await ctx.route('https://zgenmedia.github.io/**', (route) => route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: '{"latest":"2.2.0","level":"ok"}' }));
   await ctx.route('https://*.cloudfront.net/**', async (route) => {
     const i = Number(new URL(route.request().url()).pathname.match(/hf_(\d+)_/)[1]);
     if (i === HANG && !hung) { hung = true; return; } // never answer: a stuck transfer

@@ -8,7 +8,7 @@
 <meta name="description" content="Free, open-source browser extension that backs up your whole Higgsfield library in one run: every generated image and video, the prompt for each one, your uploads and your Soul IDs. Works in Edge and Chrome. No sign-up.">
 <meta name="keywords" content="higgsfield bulk downloader, higgsfield download all images, higgsfield download all videos, higgsfield backup, higgsfield export, higgsfield export prompts, higgsfield save prompts, download higgsfield library, higgsfield assets download, higgsfield bulk download extension, higgsfield chrome extension, higgsfield edge extension, higgsfield downloader, higgsfield soul id backup, higgsfield uploads download, higgsfield account closed, higgsfield account suspended, higgsfield download more than 100, higgsfield mass download, higgsfield ai backup tool">
 <meta name="author" content="zGenMedia">
-<meta name="theme-color" content="#0a7d4f">
+<meta name="theme-color" content="#0f1113">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="canonical" href="https://zgenmedia.github.io/higgsfield-bulk-downloader/">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -37,7 +37,7 @@
   "applicationCategory": "BrowserApplication",
   "applicationSubCategory": "Browser extension",
   "operatingSystem": "Windows, macOS, Linux (Microsoft Edge or Google Chrome 116+)",
-  "softwareVersion": "2.1.0",
+  "softwareVersion": "2.2.0",
   "downloadUrl": "https://zgenmedia.github.io/higgsfield-bulk-downloader/downloads/higgsfield-bulk-downloader.zip",
   "url": "https://zgenmedia.github.io/higgsfield-bulk-downloader/",
   "screenshot": ["https://zgenmedia.github.io/higgsfield-bulk-downloader/assets/screen-setup.png", "https://zgenmedia.github.io/higgsfield-bulk-downloader/assets/screen-running.png"],
@@ -74,8 +74,9 @@
     { "@type": "Question", "name": "Does it download the files I uploaded to Higgsfield?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Uploaded images, videos and audio are saved into an Uploads folder. Soul IDs are saved as a cover image and a list, because Higgsfield does not return Soul training photos." } },
     { "@type": "Question", "name": "Is Higgsfield Bulk Downloader free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is free and open source under GPL-3.0, with no account, ads or tracking. Donations on Ko-fi are optional." } },
     { "@type": "Question", "name": "Which browsers does it work in?", "acceptedAnswer": { "@type": "Answer", "text": "Microsoft Edge and Google Chrome on a Windows, Mac or Linux computer. It does not run on phones or in Firefox or Safari." } },
+    { "@type": "Question", "name": "How do I know when there is an update?", "acceptedAnswer": { "@type": "Answer", "text": "The extension checks a small public status file on this website. When a new version is out, its toolbar icon shows NEW and the downloader shows a Download the update button with two-minute steps." } },
     { "@type": "Question", "name": "Can I stop and resume?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Files already in the folder are skipped, so you can stop at any time and start again later. Running it again next month downloads only what is new." } },
-    { "@type": "Question", "name": "Can using this get my Higgsfield account closed?", "acceptedAnswer": { "@type": "Answer", "text": "Higgsfield's Terms restrict automated downloading, so there is a risk and you use the tool at your own choice. It only reads your own account through your own signed-in browser tab and paces its requests." } }
+    { "@type": "Question", "name": "Can using this get my Higgsfield account closed?", "acceptedAnswer": { "@type": "Answer", "text": "Higgsfield's Terms restrict automated downloading, so there is a risk and you use the tool at your own choice. It reads only your own account, can run in a slow Careful mode with a files-per-run limit, pauses when Higgsfield asks it to slow down, and shows warnings zGenMedia posts if Higgsfield starts acting against bulk downloads." } }
   ]
 }
 </script>
@@ -86,87 +87,89 @@
 
 <style>
 :root {
-  --exit: #0a7d4f;
-  --exit-deep: #075c3a;
-  --ink: #0c2a1f;
-  --paper: #f5f7f2;
-  --white: #ffffff;
-  --rule: #d3dad1;
-  --muted: #4b6258;
-  --tip: #ffcf33;
-  --tip-ink: #2b2200;
+  --bg: #0f1113;
+  --surface: #1c1e20;
+  --surface-2: #23262a;
+  --line: #33373c;
+  --text: #f7f7f8;
+  --muted: #a1a2a4;
+  --lime: #d1fe17;
+  --ink: #131517;
+  --amber: #f0b429;
   --measure: 34rem;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body {
-  margin: 0; background: var(--paper); color: var(--ink);
+  margin: 0; background: var(--bg); color: var(--text);
   font: 400 1.0625rem/1.6 Archivo, "Helvetica Neue", Arial, sans-serif;
   font-stretch: 100%;
 }
 img { max-width: 100%; height: auto; display: block; }
-a { color: var(--exit-deep); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
+a { color: var(--lime); text-underline-offset: 0.18em; text-decoration-thickness: 0.08em; }
 a:hover { text-decoration-thickness: 0.14em; }
-:focus-visible { outline: 3px solid var(--tip); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
 h1, h2, h3 { font-stretch: 112%; line-height: 1.08; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
 h1 { font-weight: 850; font-size: clamp(2.1rem, 4.6vw, 3.45rem); }
 h2 { font-weight: 800; font-size: clamp(1.7rem, 3.6vw, 2.6rem); margin-bottom: 1.1rem; }
 h3 { font-weight: 750; font-size: 1.2rem; letter-spacing: -0.005em; line-height: 1.25; }
 p { margin: 0 0 1rem; max-width: var(--measure); }
 code, .mono { font-family: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+code { background: var(--surface-2); padding: 0.05em 0.35em; border-radius: 4px; }
 .wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
 
 /* top bar */
-.top { background: var(--exit); color: var(--white); }
+.top { border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.9rem; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 0.7rem; color: var(--white); text-decoration: none; font-weight: 700; }
-.brand img { width: 34px; height: 34px; border-radius: 50%; background: var(--white); padding: 2px; }
+.brand { display: flex; align-items: center; gap: 0.7rem; color: var(--text); text-decoration: none; font-weight: 700; }
+.brand img { width: 34px; height: 34px; border-radius: 50%; background: #fff; padding: 2px; }
 .top nav { display: flex; gap: 1.3rem; flex-wrap: wrap; font-size: 0.95rem; }
-.top nav a { color: var(--white); text-decoration: none; }
-.top nav a:hover { text-decoration: underline; }
+.top nav a { color: var(--text); text-decoration: none; }
+.top nav a:hover { color: var(--lime); }
+.top nav a.nav-donate { color: var(--lime); font-weight: 700; }
 
 /* hero */
-.hero { background: var(--exit); color: var(--white); padding: 3rem 0 0; }
+.hero { padding: 3.5rem 0 0; }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 2.5rem; align-items: end; }
 .hero-copy { padding-bottom: 3.5rem; }
-.hero p.lede { font-size: 1.22rem; line-height: 1.5; margin: 1.4rem 0 1.8rem; max-width: 31rem; }
+.hero p.lede { font-size: 1.22rem; line-height: 1.5; margin: 1.4rem 0 1.8rem; max-width: 31rem; color: #dcdddf; }
 .actions { display: flex; gap: 0.9rem; flex-wrap: wrap; align-items: center; }
 .btn {
   display: inline-block; font: inherit; font-weight: 750; font-stretch: 108%; text-decoration: none; text-align: center;
-  padding: 0.95rem 1.5rem; border-radius: 6px; border: 2px solid transparent; cursor: pointer;
+  padding: 0.95rem 1.5rem; border-radius: 999px; border: 2px solid transparent; cursor: pointer;
 }
-.btn-main { background: var(--white); color: var(--exit-deep); }
-.btn-main:hover { background: var(--tip); color: var(--tip-ink); }
-.btn-line { color: var(--white); border-color: rgba(255, 255, 255, 0.65); }
-.btn-line:hover { border-color: var(--white); background: rgba(255, 255, 255, 0.1); }
-.btn small { display: block; font-weight: 500; font-stretch: 100%; font-size: 0.8rem; opacity: 0.85; }
-.fineprint { font-size: 0.92rem; margin-top: 1.1rem; opacity: 0.92; }
+.btn-main { background: var(--lime); color: var(--ink); border-radius: 14px; }
+.btn-main:hover { background: #e2ff5c; }
+.btn-line { color: var(--text); border-color: var(--line); border-radius: 14px; }
+.btn-line:hover { border-color: var(--lime); color: var(--lime); }
+.btn small { display: block; font-weight: 500; font-stretch: 100%; font-size: 0.8rem; opacity: 0.8; }
+.fineprint { font-size: 0.92rem; margin-top: 1.1rem; color: var(--muted); }
 
 /* the folder: what ends up on your drive */
-.folder { background: var(--white); color: var(--ink); border-radius: 10px 10px 0 0; box-shadow: 0 -1px 0 rgba(0,0,0,.04), 0 18px 40px rgba(4, 50, 31, 0.35); overflow: hidden; }
-.folder-bar { background: #e9eee7; border-bottom: 1px solid var(--rule); padding: 0.6rem 1rem; font-size: 0.85rem; color: var(--muted); }
-.tree { margin: 0; padding: 1rem 1.1rem 1.3rem; list-style: none; font-size: 0.76rem; line-height: 1.75; overflow-x: auto; white-space: nowrap; }
-.tree ul { list-style: none; margin: 0; padding-left: 1.15rem; border-left: 1px solid var(--rule); margin-left: 0.4rem; }
-.tree .dir { font-weight: 700; font-family: Archivo, sans-serif; font-size: 0.95rem; }
-.tree .txt { color: var(--exit-deep); font-weight: 600; }
+.folder { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; overflow: hidden; }
+.folder-bar { background: var(--surface-2); border-bottom: 1px solid var(--line); padding: 0.6rem 1rem; font-size: 0.85rem; color: var(--muted); }
+.tree { margin: 0; padding: 1rem 1.1rem 1.3rem; list-style: none; font-size: 0.76rem; line-height: 1.75; overflow-x: auto; white-space: nowrap; color: #cfd0d2; }
+.tree ul { list-style: none; margin: 0; padding-left: 1.15rem; border-left: 1px solid var(--line); margin-left: 0.4rem; }
+.tree .dir { font-weight: 700; font-family: Archivo, sans-serif; font-size: 0.95rem; color: var(--text); }
+.tree .txt { color: var(--lime); font-weight: 600; }
 .tree .note { font-family: Archivo, sans-serif; color: var(--muted); font-size: 0.8rem; font-weight: 400; margin-left: 0.5rem; }
 
 section { padding: 4.5rem 0; }
-section + section { border-top: 1px solid var(--rule); }
+.band { background: var(--surface); border-block: 1px solid var(--line); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+#saves { border-top: 1px solid var(--line); }
 
 /* what it saves */
 .saves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3rem; }
-.saves li { padding: 1.3rem 0; border-top: 2px solid var(--ink); }
+.saves li { padding: 1.3rem 0; border-top: 2px solid var(--lime); }
 .saves p { margin: 0.4rem 0 0; color: var(--muted); }
 
 /* why */
-.why { background: var(--white); }
 .terms { margin: 0; padding: 0; list-style: none; }
-.terms li { padding: 1rem 0 1rem 1.2rem; border-left: 4px solid var(--exit); margin-bottom: 1rem; background: var(--paper); }
-.terms li p { margin: 0; max-width: none; padding-right: 1rem; }
-.terms .sec { font-weight: 750; }
+.terms li { padding: 1rem 0 1rem 1.2rem; border-left: 3px solid var(--lime); margin-bottom: 1rem; background: var(--surface-2); border-radius: 0 10px 10px 0; }
+.terms li p { margin: 0; max-width: none; padding-right: 1rem; color: #dcdddf; }
+.terms .sec { font-weight: 750; color: var(--text); }
 .source { font-size: 0.92rem; color: var(--muted); }
 
 /* steps */
@@ -174,49 +177,55 @@ section + section { border-top: 1px solid var(--rule); }
 .steps li { counter-increment: step; position: relative; padding: 0 0 1.6rem 3.4rem; }
 .steps li::before {
   content: counter(step); position: absolute; left: 0; top: -0.15rem;
-  width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--exit); color: var(--white);
+  width: 2.3rem; height: 2.3rem; border-radius: 50%; background: var(--lime); color: var(--ink);
   display: grid; place-items: center; font-weight: 800; font-stretch: 112%;
 }
 .steps li p { margin: 0.25rem 0 0; color: var(--muted); max-width: 38rem; }
 .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2.5rem; }
 .shots figure { margin: 0; }
-.shots img { border-radius: 8px; border: 1px solid var(--rule); width: 100%; }
+.shots img { border-radius: 12px; border: 1px solid var(--line); width: 100%; }
 .shots figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 0.5rem; }
+.callout { margin-top: 2.5rem; padding: 1.3rem 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); max-width: 46rem; }
+.callout h3 { margin-bottom: 0.5rem; }
+.callout p { color: var(--muted); max-width: none; margin: 0; }
 
 /* read this first */
-.plain { background: #fff8dc; }
-.plain ul { margin: 0; padding-left: 1.2rem; max-width: 44rem; }
-.plain li { margin-bottom: 0.8rem; }
+.plain h2 { color: var(--amber); }
+.plain ul { margin: 0; padding-left: 1.2rem; max-width: 46rem; }
+.plain li { margin-bottom: 0.8rem; color: #dcdddf; }
+.plain li::marker { color: var(--amber); }
 
 /* faq */
 .faq { max-width: 46rem; }
-.faq details { border-top: 1px solid var(--rule); }
-.faq details:last-child { border-bottom: 1px solid var(--rule); }
+.faq details { border-top: 1px solid var(--line); }
+.faq details:last-child { border-bottom: 1px solid var(--line); }
 .faq summary { cursor: pointer; padding: 1.05rem 2rem 1.05rem 0; font-weight: 700; font-size: 1.1rem; list-style: none; position: relative; }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; position: absolute; right: 0.2rem; top: 0.8rem; font-size: 1.5rem; font-weight: 400; color: var(--exit); }
+.faq summary::after { content: "+"; position: absolute; right: 0.2rem; top: 0.8rem; font-size: 1.5rem; font-weight: 400; color: var(--lime); }
 .faq details[open] summary::after { content: "\2212"; }
 .faq details p { color: var(--muted); max-width: 40rem; }
 
 /* more from zGenMedia */
 .more ul { list-style: none; margin: 1.5rem 0 0; padding: 0; }
-.more li { display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; gap: 1.5rem; align-items: baseline; padding: 1.2rem 0; border-top: 1px solid var(--rule); }
-.more li:last-child { border-bottom: 1px solid var(--rule); }
+.more li { display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; gap: 1.5rem; align-items: baseline; padding: 1.2rem 0; border-top: 1px solid var(--line); }
+.more li:last-child { border-bottom: 1px solid var(--line); }
+.more h3 a { color: var(--text); }
+.more h3 a:hover { color: var(--lime); }
 .more p { margin: 0; color: var(--muted); max-width: none; }
 
 /* the close: donate */
-.tip { background: var(--tip); color: var(--tip-ink); border-top: 0; padding: 5.5rem 0; }
-section.tip { border-top: 0; }
+.tip { background: var(--lime); color: var(--ink); padding: 5.5rem 0; }
 .tip h2 { font-size: clamp(2rem, 5.2vw, 3.8rem); max-width: 16ch; }
 .tip p { font-size: 1.2rem; max-width: 33rem; margin-top: 1.2rem; }
-.btn-tip { background: var(--tip-ink); color: var(--tip); font-size: 1.15rem; padding: 1.1rem 1.8rem; margin-top: 0.8rem; }
-.btn-tip:hover { background: var(--exit-deep); color: var(--white); }
+.btn-tip { background: var(--ink); color: var(--lime); font-size: 1.15rem; padding: 1.1rem 1.8rem; margin-top: 0.8rem; }
+.btn-tip:hover { background: #000; }
 .tip .after { font-size: 1rem; margin-top: 1.4rem; }
-.tip .after a { color: var(--tip-ink); }
+.tip .after a { color: var(--ink); }
+.tip :focus-visible { outline-color: var(--ink); }
 
-footer { background: var(--ink); color: #cfe0d6; padding: 2.5rem 0; font-size: 0.93rem; }
+footer { background: #090a0b; color: var(--muted); padding: 2.5rem 0; font-size: 0.93rem; }
 footer p { max-width: 46rem; margin-bottom: 0.6rem; }
-footer a { color: var(--white); }
+footer a { color: var(--text); }
 
 @media (max-width: 860px) {
   .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
@@ -238,7 +247,7 @@ footer a { color: var(--white); }
       <a href="#install">Install</a>
       <a href="#faq">Questions</a>
       <a href="https://github.com/zGenMedia/higgsfield-bulk-downloader">GitHub</a>
-      <a href="https://ko-fi.com/zgenmedia/tiers">Donate</a>
+      <a class="nav-donate" href="https://ko-fi.com/zgenmedia/tiers">Donate</a>
     </nav>
   </div>
 </header>
@@ -250,7 +259,7 @@ footer a { color: var(--white); }
       <h1>Get your whole Higgsfield library onto your own drive.</h1>
       <p class="lede">A free browser extension that downloads every image and video you made on Higgsfield in one run, with the prompt for each one saved beside it. Your uploads and Soul IDs come too.</p>
       <div class="actions">
-        <a class="btn btn-main" href="downloads/higgsfield-bulk-downloader.zip" download>Download the extension<small>Version 2.1.0, zip, under 100 KB</small></a>
+        <a class="btn btn-main" href="downloads/higgsfield-bulk-downloader.zip" download>Download the extension<small>Version 2.2.0, zip, under 100 KB</small></a>
         <a class="btn btn-line" href="#install">How to install it</a>
       </div>
       <p class="fineprint">Free and open source. Edge and Chrome on Windows, Mac and Linux. No account, no ads, nothing sent to us.</p>
@@ -314,7 +323,7 @@ footer a { color: var(--white); }
   </div>
 </section>
 
-<section class="why" id="why">
+<section class="why band" id="why">
   <div class="wrap split">
     <div>
       <h2>Why keep your own copy</h2>
@@ -345,6 +354,11 @@ footer a { color: var(--white); }
     </ol>
     <p>Using Higgsfield in an InPrivate or Incognito window? Open the extension's Details on the extensions page and turn on <b>Allow in InPrivate</b> (Edge) or <b>Allow in Incognito</b> (Chrome).</p>
 
+    <div class="callout">
+      <h3>It tells you when to update</h3>
+      <p>Higgsfield changes its site from time to time, and a change can break a tool like this. The extension checks a small status file on this website, so when a fixed version is out its toolbar icon shows NEW and the downloader shows a download button with the two-minute update steps. If Higgsfield ever starts acting against bulk downloads, a warning appears there before you start, and a run in progress pauses.</p>
+    </div>
+
     <h2 style="margin-top:3.5rem">Then run it</h2>
     <ol class="steps">
       <li><h3>Sign in to Higgsfield</h3><p>Open higgsfield.ai in a tab and sign in as usual. Leave that tab open.</p></li>
@@ -365,6 +379,8 @@ footer a { color: var(--white); }
     <ul>
       <li><b>This is not a Higgsfield product.</b> zGenMedia is not affiliated with Higgsfield. Higgsfield is their name; we use it only to say what this tool works with.</li>
       <li><b>Higgsfield's Terms restrict automated downloading.</b> Section 5.2 covers using bots or scripts to download from the service. This tool reads only your own account, through your own signed-in tab, and paces itself, but using it is your decision and your risk.</li>
+      <li><b>Go easy on big libraries.</b> Choose Speed: Careful and a files-per-run limit, and it downloads a little each day with breaks in between. That is the lightest load on Higgsfield's servers, and the extension pauses by itself if Higgsfield asks it to slow down.</li>
+      <li><b>It cannot make your downloads invisible.</b> Higgsfield can see the requests on its own servers, as it can for anything you do on the site. Careful mode keeps the load low; it does not hide anything.</li>
       <li><b>Use it on your own account only.</b> It cannot reach anyone else's work and is not built to.</li>
       <li><b>Soul training photos are not returned by Higgsfield.</b> It reports how many photos each Soul was trained on, nothing more. Photos you uploaded yourself are in the Uploads folder.</li>
       <li><b>Some files may already be gone.</b> If Higgsfield no longer has an original, the tool saves the preview copy when there is one and lists the rest in its report.</li>
@@ -384,14 +400,15 @@ footer a { color: var(--white); }
       <details><summary>Which browsers and computers does it work on?</summary><p>Microsoft Edge and Google Chrome, version 116 or newer, on Windows, Mac or Linux. It does not work on phones or tablets, or in Firefox or Safari, because it needs the browser to write straight into a folder.</p></details>
       <details><summary>Can I stop and carry on later?</summary><p>Yes. Anything already in the folder is skipped, so you can stop, close the browser or restart the computer, then press Start again. Run it again next month and it fetches only what is new.</p></details>
       <details><summary>What happens if my connection drops or I get signed out?</summary><p>The run pauses and tells you what to do. It carries on by itself when the connection returns. Nothing already saved is lost.</p></details>
-      <details><summary>Does it send my files or prompts anywhere?</summary><p>No. The extension talks only to higgsfield.ai and Higgsfield's file servers, and writes to the folder you chose. Nothing goes to zGenMedia. The code is on GitHub for anyone to check.</p></details>
-      <details><summary>Could using this get my Higgsfield account closed?</summary><p>We cannot promise it will not. Higgsfield's Terms restrict automated downloading, so there is a risk and it is yours to weigh. The tool works only on your own account and paces its requests.</p></details>
+      <details><summary>Does it send my files or prompts anywhere?</summary><p>No. The extension talks to higgsfield.ai and Higgsfield's file servers, and writes to the folder you chose. The only other thing it does is read a small public status file on this website to hear about updates and warnings; that request carries nothing about you or your library. The code is on GitHub for anyone to check.</p></details>
+      <details><summary>How do I know when there is an update?</summary><p>You do not have to check. When a new version is out, the extension's toolbar icon shows NEW and the downloader shows a Download the update button with the steps. Updating keeps your folder and settings.</p></details>
+      <details><summary>Could using this get my Higgsfield account closed?</summary><p>We cannot promise it will not. Higgsfield's Terms restrict automated downloading, so there is a risk and it is yours to weigh. To keep it low: use Speed: Careful with a files-per-run limit, leave "Pause if Higgsfield asks us to slow down" on, and read any warning the extension shows before you start. If we hear of accounts being flagged, we post a warning that stops new runs until you choose otherwise.</p></details>
       <details><summary>It says Not ready. What now?</summary><p>It needs a signed-in Higgsfield tab open in the same browser. The message under "Higgsfield account" names the exact cause and the fix. On Edge, a background tab can be put to sleep; click the Higgsfield tab once and check again.</p></details>
     </div>
   </div>
 </section>
 
-<section class="more" id="more">
+<section class="more band" id="more">
   <div class="wrap">
     <h2>More free tools from zGenMedia</h2>
     <p>Everything we publish on GitHub is free to download and use.</p>

@@ -1,4 +1,4 @@
-Higgsfield Bulk Downloader by zGenMedia  v2.1.0
+Higgsfield Bulk Downloader by zGenMedia  v2.2.0
 ================================================
 
 Backs up your Higgsfield library to a folder you choose:
@@ -77,8 +77,16 @@ GOOD TO KNOW
   Higgsfield itself no longer has that file. If a smaller preview copy still
   exists it is saved with "_preview" in the name and listed in the report.
 - Items with no prompt (uploads, upscales, some tools) get no .txt file.
-- Nothing is sent to zGenMedia. The extension only talks to higgsfield.ai
-  and Higgsfield's file servers.
+- Nothing about you is sent anywhere. The extension talks to higgsfield.ai
+  and Higgsfield's file servers, and reads a small public status file on
+  the zGenMedia website to hear about updates and warnings.
+- UPDATES: when a new version is out, the toolbar icon shows NEW and the
+  downloader shows a download button. To update: unzip the new version,
+  replace the files in this folder with it, then click the reload arrow on
+  the extension at edge://extensions.
+- BIG LIBRARIES: Speed "Careful" plus a "Files per run" limit downloads a
+  little at a time with breaks. It lowers the load on Higgsfield; it does
+  not hide anything from Higgsfield.
 
 Free and open source (GPL-3.0).
 Support the work:  https://ko-fi.com/zgenmedia/tiers

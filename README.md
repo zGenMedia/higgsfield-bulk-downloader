@@ -57,13 +57,32 @@ Using Higgsfield in an InPrivate or Incognito window? Open the extension's Detai
 
 Anything already in the folder is skipped, so you can stop at any time and start again later, or run it again next month to fetch only what is new. If you are signed out, go offline, or the drive fills up, the run pauses and tells you what to do.
 
+## Updates and warnings
+
+The extension reads [`docs/status.json`](docs/status.json) from this site when it opens, before each run, and every 20 minutes during one. That file can:
+
+- announce a new version: the toolbar icon shows **NEW** and the downloader offers the zip with update steps
+- block versions older than `minimum`, for when Higgsfield changes something they depend on
+- post a **caution** notice, or a **stop** that disables Start and pauses running downloads (the person can still choose to run anyway)
+- switch everyone to Careful mode
+
+Reading it sends nothing about you or your library.
+
+## Going easy on Higgsfield
+
+- **Speed: Careful** downloads two files at a time, waits between library pages and rests two minutes every 400 files.
+- **Files per run** stops after 500 to 5,000 files; start again later and it carries on.
+- **Pause if Higgsfield asks us to slow down** (on by default) pauses instead of retrying.
+
+These lower the load on Higgsfield's servers. They do not hide anything: Higgsfield can see the requests on its own servers.
+
 ## Read this first
 
 - **Not a Higgsfield product.** zGenMedia is not affiliated with Higgsfield.
 - **Higgsfield's Terms restrict automated downloading** (section 5.2). This tool reads only your own account, through your own signed-in tab, and paces itself. Using it is your decision and your risk.
 - **Soul training photos are not returned by Higgsfield.** It reports the photo count only. Photos you uploaded yourself are in the Uploads folder.
 - **Some originals may already be gone.** The tool saves the preview copy when one exists and lists the rest in its report.
-- **Nothing leaves your computer except requests to Higgsfield.** The extension talks only to higgsfield.ai and Higgsfield's file servers.
+- **Nothing about you leaves your computer.** The extension talks to higgsfield.ai and Higgsfield's file servers, and reads the public status file on this site.
 
 ## How it works
 
@@ -84,6 +103,7 @@ Run the tests with Node and Playwright:
 ```
 node tests/unit.mjs
 node tests/e2e.cjs "$PWD/extension" /tmp/shots
+node tests/status.cjs "$PWD/extension" /tmp/shots
 ```
 
 ## More free tools from zGenMedia

@@ -6,6 +6,7 @@ import { Engine } from './src/engine.js';
 import { Higgsfield } from './src/higgsfield.js';
 import { Library, canWrite, loadSavedFolder, saveFolder, REPORT_NAME } from './src/store.js';
 import { formatBytes, formatDuration } from './src/util.js';
+import { checkStatus, currentVersion } from './src/status.js';
 
 const $ = (id) => document.getElementById(id);
 const OPTIONS_KEY = 'zgm-options';
@@ -17,6 +18,8 @@ let library = null;
 let connected = false;
 let samples = [];       // [time, filesDone, bytes] for rate and time left
 let ticker = null;
+let status = null;      // last answer from zGenMedia's status file
+let statusTimer = null;
 
 const hf = new Higgsfield(log);
 
@@ -115,6 +118,8 @@ function readOptions() {
     favouritesOnly: $('opt-favs').checked,
     byMonth: $('opt-months').checked,
     speed: $('opt-speed').value,
+    sessionCap: Number($('opt-cap').value) || 0,
+    stopOnThrottle: $('opt-throttle').checked,
   };
 }
 
@@ -129,7 +134,9 @@ function restoreOptions() {
   $('opt-souls').checked = o.souls ?? true;
   $('opt-favs').checked = o.favouritesOnly ?? false;
   $('opt-months').checked = o.byMonth ?? true;
-  if (['gentle', 'normal', 'fast'].includes(o.speed)) $('opt-speed').value = o.speed;
+  if (['careful', 'gentle', 'normal', 'fast'].includes(o.speed)) $('opt-speed').value = o.speed;
+  if ([0, 500, 1000, 2000, 5000].includes(o.sessionCap)) $('opt-cap').value = String(o.sessionCap);
+  $('opt-throttle').checked = o.stopOnThrottle ?? true;
 }
 
 // ── Run ────────────────────────────────────────────────────────────────────
@@ -154,6 +161,11 @@ async function begin(seed) {
   } catch (e) {
     return setupError(`The saved folder is no longer available (${e.message}). Choose a folder again.`);
   }
+  // Look again right before starting, in case zGenMedia posted a warning.
+  // (After the folder check: the browser only allows that prompt straight after a click.)
+  await refreshStatus();
+  const block = statusBlocks();
+  if (block) return setupError(block);
   if (!connected && !(await checkAccount())) return setupError('Open Higgsfield and sign in first (step 1).');
 
   try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)); } catch { /* not kept */ }
@@ -174,8 +186,14 @@ async function begin(seed) {
   render();
   starting = false; // the run itself is tracked by engine.s.phase from here
 
+  // While a run is going, look at the status file every 20 minutes and pause
+  // if zGenMedia has advised everyone to stop.
+  clearInterval(statusTimer);
+  statusTimer = setInterval(pollStatusDuringRun, 20 * 60 * 1000);
+
   try { await engine.run(seed); }
   catch (e) { engine.s.phase = 'error'; engine.s.note = e.message; log(e.message, 'err'); }
+  clearInterval(statusTimer);
   clearInterval(ticker);
   render();
   finish();
@@ -193,6 +211,10 @@ function finish() {
   if (s.phase === 'error') {
     box.className = 'notice notice-err';
     box.textContent = `Stopped by an error: ${s.note} What was saved is safe; start again to continue where it left off.`;
+  } else if (engine.capReached) {
+    box.className = 'notice notice-ok';
+    box.textContent = `Reached this run's limit in ${took || 'under a second'}: ${parts.join(', ')}. `
+      + 'Press Back to options, then Start download again later to carry on. Files already saved are skipped.';
   } else {
     box.className = `notice ${s.failed || s.promptsFailed ? 'notice-warn' : 'notice-ok'}`;
     box.textContent = `${s.phase === 'done' ? 'Finished' : 'Stopped'} in ${took || 'under a second'}: ${parts.join(', ')}. `
@@ -211,6 +233,13 @@ function retryFailed() {
 
 async function resume() {
   const code = engine.s.pauseCode;
+  if (code === 'status') {
+    await refreshStatus();
+    if (status?.ok && status.level === 'stop' && !$('opt-override').checked) {
+      engine.s.pauseReason = 'zGenMedia still advises not running this. Tick "run it anyway" at the top of the page if you accept the risk, then press Resume.';
+      return render();
+    }
+  }
   try {
     if (code === 'folder' && !(await canWrite(folder, true))) return;
     if ((code === 'no-tab' || code === 'signed-out') && !(await hf.connect()).ok) {
@@ -318,6 +347,88 @@ $('btn-back').addEventListener('click', () => {
   checkAccount();
 });
 $('opt-months').addEventListener('change', showFolder);
+$('opt-speed').addEventListener('change', showCarefulNote);
+$('opt-override').addEventListener('change', () => { setupError(''); showStatus(); });
+
+// ── Update and safety status ───────────────────────────────────────────────
+
+async function pollStatusDuringRun() {
+  if (!engine || !['running', 'paused'].includes(engine.s.phase)) return;
+  await refreshStatus();
+  if (status?.ok && status.level === 'stop' && !$('opt-override').checked && engine.s.phase === 'running') {
+    engine.pause(`zGenMedia has advised everyone to stop running this for now: ${status.message || 'see the website for details.'}`, 'status');
+    render();
+  }
+}
+window.zgmCheckStatusNow = pollStatusDuringRun; // also used by the automated tests
+
+async function refreshStatus() {
+  const st = await checkStatus();
+  if (st.ok) status = st;
+  else if (!status) status = st; // keep the last good answer if this check failed
+  showStatus();
+  chrome.runtime.sendMessage('refresh-badge').catch(() => {});
+  return status;
+}
+
+/** Text explaining why Start is blocked, or '' when it is not. */
+function statusBlocks() {
+  if (!status?.ok) return '';
+  if (status.mustUpdate) return `This version (${status.current}) no longer works safely with Higgsfield. Download version ${status.latest} using the button at the top of the page, then try again.`;
+  if (status.level === 'stop' && !$('opt-override').checked) return 'zGenMedia advises not running this right now; see the notice at the top of the page. Tick "run it anyway" there if you accept the risk.';
+  return '';
+}
+
+function showStatus() {
+  const box = $('status');
+  const st = status;
+  if (!st?.ok) {
+    box.hidden = true;
+    if (st && !st.ok) $('version').textContent = `v${currentVersion()} · could not check for updates (${st.error}) · zGenMedia`;
+    showCarefulNote();
+    return;
+  }
+  let level = '', title = '', message = '';
+  if (st.mustUpdate) {
+    level = 'stop'; title = `Update needed: version ${st.latest} is out`;
+    message = st.message || 'Higgsfield changed something this version depends on. Update before running it again.';
+  } else if (st.level === 'stop') {
+    level = 'stop'; title = 'zGenMedia advises not running this right now';
+    message = st.message || 'Something has changed at Higgsfield. See the website for details.';
+  } else if (st.level === 'caution') {
+    level = 'caution'; title = 'Read this before running';
+    message = st.message;
+  } else if (st.updateAvailable) {
+    level = 'update'; title = `Version ${st.latest} is available`;
+    message = st.message || 'An update is ready. Updating takes two minutes and keeps your settings.';
+  }
+  box.hidden = !level;
+  box.className = `status status-${level}`;
+  $('status-title').textContent = title;
+  $('status-message').textContent = message + (st.updated ? ` (posted ${st.updated})` : '');
+  $('status-download').hidden = !(st.updateAvailable || st.mustUpdate);
+  $('status-download').href = st.download;
+  $('status-page').href = st.page;
+  $('status-how').hidden = !(st.updateAvailable || st.mustUpdate);
+  $('status-override').hidden = !(st.level === 'stop' && !st.mustUpdate);
+  $('btn-start').disabled = !!statusBlocks();
+  $('version').textContent = `v${st.current}${st.updateAvailable ? ` · update ${st.latest} available` : ' · up to date'} · zGenMedia`;
+  if (st.careful) {
+    $('opt-speed').value = 'careful';
+    $('opt-speed').disabled = true;
+  } else $('opt-speed').disabled = false;
+  showCarefulNote();
+}
+
+function showCarefulNote() {
+  const note = $('careful-note');
+  if (status?.ok && status.careful) {
+    note.textContent = 'Careful mode is switched on for everyone right now by zGenMedia, to keep the load on Higgsfield low.';
+  } else if ($('opt-speed').value === 'careful') {
+    note.textContent = 'Careful mode downloads two files at a time, waits between library pages and takes a two-minute break every 400 files. Slow, but the lightest load on Higgsfield. Pair it with a files-per-run limit to spread a big library over several days.';
+  } else { note.hidden = true; return; }
+  note.hidden = false;
+}
 
 // Coming back from signing in on the Higgsfield tab: look again.
 document.addEventListener('visibilitychange', () => {
@@ -331,6 +442,8 @@ addEventListener('beforeunload', (e) => {
 (async function init() {
   $('version').textContent = `v${chrome.runtime.getManifest().version} · zGenMedia`;
   restoreOptions();
+  showCarefulNote();
+  refreshStatus();
   if (!('showDirectoryPicker' in window)) {
     setupError('This browser cannot save straight to a folder. Use current Microsoft Edge or Google Chrome on a computer.');
     $('btn-start').disabled = true;

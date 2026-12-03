@@ -22,6 +22,28 @@
     </nav>
   </header>
 
+  <!-- Update and safety notice from zGenMedia -->
+  <section id="status" class="status" hidden>
+    <div class="status-text">
+      <h2 id="status-title"></h2>
+      <p id="status-message"></p>
+    </div>
+    <div class="status-actions">
+      <a id="status-download" class="btn btn-primary" href="#" target="_blank" rel="noopener" hidden>Download the update</a>
+      <a id="status-page" class="btn" href="#" target="_blank" rel="noopener">Details</a>
+    </div>
+    <details id="status-how" class="status-how" hidden>
+      <summary>How to update (two minutes)</summary>
+      <ol>
+        <li>Download the update and unzip it.</li>
+        <li>Open your old extension folder, delete what is inside it, and copy in the files from the new one. Keep the same folder.</li>
+        <li>Open <code>edge://extensions</code> (or <code>chrome://extensions</code>) and click the reload arrow on Higgsfield Bulk Downloader.</li>
+      </ol>
+      <p>Your saved folder and settings stay as they are, and files you already downloaded are skipped.</p>
+    </details>
+    <label id="status-override" class="status-override" hidden><input type="checkbox" id="opt-override"> I understand the risk and want to run it anyway</label>
+  </section>
+
   <!-- Setup -->
   <section id="setup" class="card">
     <div class="row">
@@ -67,11 +89,23 @@
         <label><input type="checkbox" id="opt-months" checked> Sort into month folders (2026-06, 2026-07 …)</label>
         <label class="select">Speed
           <select id="opt-speed">
+            <option value="careful">Careful (slowest, lightest load on Higgsfield)</option>
             <option value="gentle">Gentle (slow connection or shared PC)</option>
             <option value="normal" selected>Normal</option>
             <option value="fast">Fast</option>
           </select>
         </label>
+        <label class="select">Files per run
+          <select id="opt-cap">
+            <option value="0" selected>No limit</option>
+            <option value="500">500, then stop</option>
+            <option value="1000">1,000, then stop</option>
+            <option value="2000">2,000, then stop</option>
+            <option value="5000">5,000, then stop</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="opt-throttle" checked> Pause if Higgsfield asks us to slow down (recommended)</label>
+        <p id="careful-note" class="hint" hidden></p>
       </div>
     </div>
 
